@@ -111,7 +111,10 @@ function getExerciseCoachingTags(dayName: string, exerciseName: string) {
 }
 
 function shortFocus(focus: string) {
-  return focus.split(' / ')[0]
+  const first = focus.split(' / ')[0].replace(' (Outdoor)', '')
+  if (/endurance run/i.test(first)) return 'Long run'
+  if (/run/i.test(first)) return 'Run'
+  return first
 }
 
 const weekdayOptions = [
@@ -120,10 +123,12 @@ const weekdayOptions = [
   { day: 3, label: 'Wed' },
   { day: 4, label: 'Thu' },
   { day: 5, label: 'Fri' },
+  { day: 6, label: 'Sat' },
+  { day: 0, label: 'Sun' },
 ]
 
-// Weekend days are fixed (not part of the drag-to-reorder grid).
-const accordionDays = [...weekdayOptions, { day: 6, label: 'Sat' }, { day: 0, label: 'Sun' }]
+// Template 0 (Sunday) is a falsy id, so drag ids are strings.
+const dragId = (templateDay: number) => `day-${templateDay}`
 
 function SortableWorkoutCard({
   id,
@@ -133,7 +138,7 @@ function SortableWorkoutCard({
   focus,
   onClick,
 }: {
-  id: number
+  id: string
   calendarLabel: string
   isSelected: boolean
   isReordered: boolean
@@ -150,7 +155,7 @@ function SortableWorkoutCard({
       style={{ transform: CSS.Transform.toString(transform), transition, touchAction: 'none' }}
       {...attributes}
       {...listeners}
-      className={`relative rounded-2xl px-2 py-3 text-center select-none transition ${
+      className={`relative rounded-xl px-0.5 py-2.5 text-center select-none transition ${
         isDragging ? 'opacity-40 scale-95' : ''
       } ${
         isSelected
@@ -159,7 +164,7 @@ function SortableWorkoutCard({
       }`}
     >
       <div className="text-xs font-semibold">{calendarLabel}</div>
-      <div className={`mt-1 text-[10px] font-medium leading-tight ${isSelected ? 'text-slate-800' : 'text-slate-400'}`}>
+      <div className={`mt-1 break-words text-[9px] font-medium leading-tight ${isSelected ? 'text-slate-800' : 'text-slate-400'}`}>
         {shortFocus(focus)}
       </div>
       {isReordered ? (
@@ -177,7 +182,7 @@ export default function PlanPage() {
   const [weeklySettings, setWeeklySettings] = useState<WeeklySettingsRow | null>(null)
   const [exerciseSettings, setExerciseSettings] = useState<ExerciseSettings>({})
   const [cardioPreference, setCardioPreference] = useState<string | null>(null)
-  const [slotOrder, setSlotOrder] = useState<number[]>([1, 2, 3, 4, 5])
+  const [slotOrder, setSlotOrder] = useState<number[]>([1, 2, 3, 4, 5, 6, 0])
   const [latestInBody, setLatestInBody] = useState<InBodyRow | null>(null)
   const [coachingOverrides, setCoachingOverrides] = useState<CoachingOverrides | null>(null)
 
@@ -226,8 +231,9 @@ export default function PlanPage() {
     const { active, over } = event
     if (!over || active.id === over.id) return
 
-    const oldIndex = slotOrder.indexOf(Number(active.id))
-    const newIndex = slotOrder.indexOf(Number(over.id))
+    const oldIndex = slotOrder.findIndex((d) => dragId(d) === active.id)
+    const newIndex = slotOrder.findIndex((d) => dragId(d) === over.id)
+    if (oldIndex < 0 || newIndex < 0) return
     const newOrder = arraySwap(slotOrder, oldIndex, newIndex)
     setSlotOrder(newOrder)
 
@@ -292,15 +298,15 @@ export default function PlanPage() {
         </div>
 
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-          <SortableContext items={slotOrder} strategy={rectSwappingStrategy}>
-            <div className="grid grid-cols-5 gap-2">
+          <SortableContext items={slotOrder.map(dragId)} strategy={rectSwappingStrategy}>
+            <div className="grid grid-cols-7 gap-1">
               {weekdayOptions.map(({ day, label }, index) => {
                 const workoutDay = slotOrder[index]
                 const workout = weekPlan.find((item) => item.day === workoutDay)?.workout
                 return (
                   <SortableWorkoutCard
                     key={workoutDay}
-                    id={workoutDay}
+                    id={dragId(workoutDay)}
                     calendarLabel={label}
                     isSelected={selectedDay === day}
                     isReordered={workoutDay !== day}
@@ -318,8 +324,8 @@ export default function PlanPage() {
 
       {/* Week overview accordion — all 7 days visible */}
       <div className="space-y-2">
-        {accordionDays.map(({ day, label }, index) => {
-          const workoutDay = index < weekdayOptions.length ? slotOrder[index] : day
+        {weekdayOptions.map(({ day, label }, index) => {
+          const workoutDay = slotOrder[index]
           const baseWorkout =
             weekPlan.find((item) => item.day === workoutDay)?.workout ??
             weekPlan.find((item) => item.day === 1)!.workout

@@ -133,7 +133,7 @@ export function getEffectiveWorkoutDayNumber(
   const orderMap = weeklySettings?.day_order_json
   if (orderMap && typeof orderMap === 'object') {
     const mapped = orderMap[String(day)]
-    if (mapped != null && mapped >= 1 && mapped <= 5) {
+    if (mapped != null && mapped >= 0 && mapped <= 6) {
       return mapped
     }
   }
