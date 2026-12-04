@@ -489,6 +489,7 @@ export default function WorkoutLogPage() {
             settings
           )
           setStartedAt(new Date().toISOString())
+          setStrengthEndedAt('')
           setEntries(
             buildInitialEntries(shown, getRecoveryFlowConfig(shown).isRecovery ? 1 : undefined)
           )
@@ -652,7 +653,10 @@ export default function WorkoutLogPage() {
           ? recoveryConfig.finishLabel
           : 'Cardio / Finish'
 
-  const allExercisesCompleted = completedIndices.length === entries.length
+  // The first render uses the calendar day's template, which has no exercises on
+  // a run day, so "0 of 0 done" must not count as finished.
+  const allExercisesCompleted =
+    isLoaded && entries.length > 0 && completedIndices.length === entries.length
   const isWarmupStep = currentIndex === -1
 
   useEffect(() => {
@@ -666,7 +670,9 @@ export default function WorkoutLogPage() {
     if (!startedAt) return 1
 
     const start = new Date(startedAt).getTime()
-    const end = strengthEndedAt ? new Date(strengthEndedAt).getTime() : nowMs
+    const ended = strengthEndedAt ? new Date(strengthEndedAt).getTime() : 0
+    // An end time before the start is a stale value, not a real finish.
+    const end = ended > start ? ended : nowMs
 
     return Math.max(1, Math.round((end - start) / 60000))
   }, [startedAt, strengthEndedAt, nowMs])

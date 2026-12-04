@@ -96,7 +96,7 @@ export default function HistoryPage() {
                     <div>
                       <div className="label">{workout.date}</div>
                       <div className="mt-2 text-[1.2rem] font-semibold text-white">
-                        {workout.day_name ?? 'Workout'}: {workout.focus ?? 'Session'}
+                        {workout.focus ?? workout.day_name ?? 'Session'}
                       </div>
                       <div className="mt-2 text-sm text-slate-400">
                         {workout.actual_minutes ?? '—'} min

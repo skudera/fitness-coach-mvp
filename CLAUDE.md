@@ -234,7 +234,7 @@ Program goal: defined athletic physique first, lean athletic second (not maximum
 
 ## Weekly Day Reordering
 
-Plan page supports full Mon–Fri workout reordering for the current week only. Implemented as drag-and-drop via `@dnd-kit` with `rectSwappingStrategy` (swap semantics, not shift). Each card shows workout focus (first segment only). Order persists in `weekly_settings.day_order_json`. Default template is unaffected.
+The Plan page lets you drag all seven days for the current week only, swapping templates (not shifting). The order is stored in `weekly_settings.day_order_json` as calendar day → template day (0–6, Sunday = 0). `getEffectiveWorkoutDayNumber()` resolves it everywhere; the default template is unaffected. History titles show the workout's focus only, because a moved workout keeps its template's day name.
 
 ## PWA Setup
 
