@@ -9,7 +9,9 @@ import {
   loadCompletedSessionsFromSupabase,
   loadTodayCheckInFromSupabase,
   loadTodayWorkoutRecordFromSupabase,
+  loadStreakRecordsFromSupabase,
   loadWorkoutHistoryBundleFromSupabase,
+  type StreakRecord,
   loadInBodyAssessmentsFromSupabase,
   loadCoachingOverrides,
   saveCoachingOverrides,
@@ -26,7 +28,11 @@ import {
   type InBodyRow,
   type CoachingOverrides,
 } from '@/lib/storage-supabase'
-import { generateCoachingReport, type CoachingFinding } from '@/lib/coaching-engine'
+import {
+  EXCUSED_MISS_REASONS,
+  generateCoachingReport,
+  type CoachingFinding,
+} from '@/lib/coaching-engine'
 import { buildCoachingOverrides } from '@/lib/weekly-plan-engine'
 
 type BodyMetricRow = {
@@ -327,6 +333,7 @@ export default function HomePage() {
   const [todayCheckIn, setTodayCheckIn] = useState<BodyMetricRow | null>(null)
   const [sessions, setSessions] = useState<CompletedSessionRow[]>([])
   const [workouts, setWorkouts] = useState<WorkoutRow[]>([])
+  const [streakRecords, setStreakRecords] = useState<StreakRecord[]>([])
   const [exerciseLogs, setExerciseLogs] = useState<ExerciseLogRow[]>([])
   const [inbodyAssessments, setInbodyAssessments] = useState<InBodyRow[]>([])
   const [todayWorkoutRecord, setTodayWorkoutRecord] = useState<WorkoutRow | null>(null)
@@ -341,7 +348,7 @@ export default function HomePage() {
       try {
         const weekStart = getWeekStartDate()
 
-        const [metricRows, sessionRows, todayRow, weekly, todayWorkout, workoutBundle, inbodyRows, savedOverrides] =
+        const [metricRows, sessionRows, todayRow, weekly, todayWorkout, workoutBundle, inbodyRows, savedOverrides, streakRows] =
           await Promise.all([
             loadBodyMetricsHistoryFromSupabase(),
             loadCompletedSessionsFromSupabase(),
@@ -351,7 +358,9 @@ export default function HomePage() {
             loadWorkoutHistoryBundleFromSupabase(),
             loadInBodyAssessmentsFromSupabase(),
             loadCoachingOverrides(),
+            loadStreakRecordsFromSupabase(),
           ])
+        setStreakRecords(streakRows)
 
         setMetrics(Array.isArray(metricRows) ? metricRows : [])
         setSessions(Array.isArray(sessionRows) ? sessionRows : [])
@@ -368,6 +377,7 @@ export default function HomePage() {
         setMetrics([])
         setSessions([])
         setWorkouts([])
+        setStreakRecords([])
         setExerciseLogs([])
         setInbodyAssessments([])
         setCoachingOverrides(null)
@@ -415,7 +425,7 @@ export default function HomePage() {
 
     const GOVERNOR_REST = new Set(['governor_full_rest', 'governor_walk_only'])
 
-    workouts.forEach((workout) => {
+    streakRecords.forEach((workout) => {
       if (!workout.date) return
 
       if (workout.status === 'alternative_completed' && workout.counts_for_streak) {
@@ -431,22 +441,21 @@ export default function HomePage() {
     })
 
     return [...dates]
-  }, [meaningfulSessions, workouts])
+  }, [meaningfulSessions, streakRecords])
 
   const restDates = useMemo(() => {
     const GOVERNOR_REST = new Set(['governor_full_rest', 'governor_walk_only'])
     // These pause the streak: they bridge the gap without adding to the count.
-    const EXCUSED_MISSES = new Set(['sick', 'recovery_needed'])
-    return workouts
+    return streakRecords
       .filter(
         (w) =>
           (w.status === 'alternative_completed' &&
             GOVERNOR_REST.has(w.alternative_reason ?? '')) ||
-          (w.status === 'missed' && EXCUSED_MISSES.has(w.miss_reason ?? ''))
+          (w.status === 'missed' && EXCUSED_MISS_REASONS.has(w.miss_reason ?? ''))
       )
       .map((w) => w.date)
       .filter((d): d is string => Boolean(d))
-  }, [workouts])
+  }, [streakRecords])
 
   const todayCompletedSession = useMemo(
     () => meaningfulSessions.find((session) => session.date === todayDate) ?? null,

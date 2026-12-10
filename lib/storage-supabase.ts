@@ -952,3 +952,26 @@ export async function loadPainLogsFromSupabase(exerciseNames: string[]): Promise
 
   return (data ?? []) as ExerciseLogRow[]
 }
+
+export type StreakRecord = Pick<
+  WorkoutRow,
+  'date' | 'status' | 'counts_for_streak' | 'alternative_reason' | 'miss_reason'
+>
+
+/** Every workout outcome, so the streak isn't cut off by the recent-history limit. */
+export async function loadStreakRecordsFromSupabase(): Promise<StreakRecord[]> {
+  const userId = await requireUserId()
+
+  const { data, error } = await supabase
+    .from('workouts')
+    .select('date, status, counts_for_streak, alternative_reason, miss_reason')
+    .eq('user_id', userId)
+    .order('date', { ascending: false })
+
+  if (error) {
+    console.error('Streak records load error:', error)
+    return []
+  }
+
+  return (data ?? []) as StreakRecord[]
+}

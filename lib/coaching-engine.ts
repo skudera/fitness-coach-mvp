@@ -128,12 +128,17 @@ function analyzeDiscomfortPattern(
   }
 }
 
+/** Missed for these reasons doesn't count against you, here or in the streak. */
+export const EXCUSED_MISS_REASONS = new Set(['sick', 'recovery_needed'])
+
 function analyzeSessionCompletion(workouts: WorkoutRow[]): CoachingFinding | null {
   const cutoff = weeksAgoDate(4)
   const recent = workouts.filter((w) => w.date >= cutoff)
 
   const problematic = recent.filter(
-    (w) => w.status === 'completed_partial' || w.status === 'missed'
+    (w) =>
+      w.status === 'completed_partial' ||
+      (w.status === 'missed' && !EXCUSED_MISS_REASONS.has(w.miss_reason ?? ''))
   )
 
   if (problematic.length < 3) return null
