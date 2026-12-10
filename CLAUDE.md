@@ -228,7 +228,7 @@ Program goal: defined athletic physique first, lean athletic second (not maximum
 - Backlog, in priority order: `BACKLOG.md`.
 
 - `PROGRESSION_FRESH_START` (`lib/progression-engine.ts`) — logs created before this date are ignored for weight suggestions. Pre-surgery history overstates strength. Move or remove it once progression has rebuilt.
-- Home streak no longer forgives weekends (Sat/Sun are scheduled); only governor rest days bridge gaps.
+- Home streak does not forgive weekends (Sat/Sun are scheduled). Governor rest days and workouts marked missed as `sick` or `recovery_needed` pause it: they bridge the gap without adding to the count.
 - The Friday governor's `regular` output reuses `getWorkoutForDay(5)`. Basketball is paused for now.
 - Coaching `cardio_add_minutes` is keyed by day name. On run days it extends the run; on lifting days it extends the optional walk.
 

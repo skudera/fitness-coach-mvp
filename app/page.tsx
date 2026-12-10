@@ -115,8 +115,8 @@ function getWorkoutStreak(sessionDates: string[], restDates: string[] = []) {
     if (diffDays === 1) {
       streak += 1
     } else {
-      // Saturday and Sunday are scheduled sessions now, so only governor-mandated
-      // rest days can explain a gap.
+      // Saturday and Sunday are scheduled sessions now, so only rest days
+      // (governor-mandated, or logged as sick / recovery) can explain a gap.
       let allExplained = true
       for (let d = 1; d < diffDays; d++) {
         const gapDate = new Date(curr)
@@ -435,11 +435,14 @@ export default function HomePage() {
 
   const restDates = useMemo(() => {
     const GOVERNOR_REST = new Set(['governor_full_rest', 'governor_walk_only'])
+    // These pause the streak: they bridge the gap without adding to the count.
+    const EXCUSED_MISSES = new Set(['sick', 'recovery_needed'])
     return workouts
       .filter(
         (w) =>
-          w.status === 'alternative_completed' &&
-          GOVERNOR_REST.has(w.alternative_reason ?? '')
+          (w.status === 'alternative_completed' &&
+            GOVERNOR_REST.has(w.alternative_reason ?? '')) ||
+          (w.status === 'missed' && EXCUSED_MISSES.has(w.miss_reason ?? ''))
       )
       .map((w) => w.date)
       .filter((d): d is string => Boolean(d))
