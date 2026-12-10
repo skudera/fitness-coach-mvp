@@ -750,6 +750,7 @@ export default function WorkoutPage() {
               ) : null}
 
               {outcomeMode === 'missed' ? (
+                <>
                 <OptionGroup
                   title="Why was it missed?"
                   value={missReason}
@@ -764,6 +765,10 @@ export default function WorkoutPage() {
                     { label: 'Other', value: 'other' },
                   ]}
                 />
+                <p className="text-xs text-slate-400">
+                  Sick or Recovery needed pauses your streak. Other reasons end it.
+                </p>
+                </>
               ) : null}
 
               {outcomeMode ? (
